@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HbA1c ⇄ 血糖 変換計算機</title>
+<style>
+  :root{
+    --ink:#0B3B47; --teal:#0E7C7B; --teal-d:#0A5A59;
+    --amber:#C77A2E; --amber-d:#9A5A1A;
+    --slate:#3E6E7A; --slate-d:#2C525C;
+    --paper:#EDF4F4; --card:#FFFFFF; --line:#D6E4E4;
+    --txt:#13323A; --muted:#5F7378; --faint:#8CA0A4;
+    --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;
+    --mono:"SF Mono","SFMono-Regular",ui-monospace,"Consolas","Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--txt);font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased;padding:0 0 60px}
+  .wrap{max-width:820px;margin:0 auto;padding:0 20px}
+
+  header{background:var(--ink);color:#fff;padding:34px 0 30px;margin-bottom:26px}
+  header .wrap{display:flex;flex-direction:column;gap:8px}
+  header h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+  header h1 .sep{color:var(--amber);font-weight:400;margin:0 6px}
+  header p{color:#A9CFCE;font-size:14px}
+  .chip{display:inline-block;margin-top:6px;font-size:11.5px;color:#8FBFBE;
+    border:1px solid #1E5A63;border-radius:999px;padding:3px 12px;width:fit-content}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px 22px 24px;margin-bottom:20px}
+  .shead{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .snum{font-family:var(--mono);font-size:13px;color:var(--faint);font-weight:600}
+  .shead h2{font-size:18px;font-weight:700;color:var(--ink)}
+  .sdesc{font-size:13px;color:var(--muted);margin-bottom:18px}
+
+  .inrow{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+  .field{flex:1;min-width:150px}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .ibox{display:flex;align-items:center;background:var(--paper);border:1.5px solid var(--line);
+    border-radius:10px;padding:0 14px;transition:border-color .15s}
+  .ibox:focus-within{border-color:var(--teal)}
+  .ibox input{flex:1;border:none;background:transparent;font-family:var(--mono);
+    font-size:22px;font-weight:600;color:var(--ink);padding:11px 0;width:100%;outline:none}
+  .ibox .unit{font-size:13px;color:var(--faint);font-weight:600;white-space:nowrap;padding-left:8px}
+
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .rcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px 15px;background:#fff}
+  .rcard .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;
+    padding:2px 9px;border-radius:6px;margin-bottom:9px}
+  .rcard .val{font-family:var(--mono);font-size:30px;font-weight:700;line-height:1;color:var(--ink)}
+  .rcard .val .u{font-size:14px;font-weight:600;color:var(--muted);margin-left:5px}
+  .rcard .sub{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+  .rcard .fx{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:8px;
+    padding-top:8px;border-top:1px dashed var(--line);word-break:break-word}
+
+  .t-teal{background:#E4F1F0;color:var(--teal-d)}
+  .t-amber{background:#F6E9D8;color:var(--amber-d)}
+  .t-slate{background:#E3EDEF;color:var(--slate-d)}
+  .rcard.on-teal{border-color:#BFE0DE}
+  .rcard.on-amber{border-color:#EAD4B6}
+  .rcard.on-slate{border-color:#C9DBDE}
+
+  .note{font-size:12.5px;color:var(--muted);background:var(--paper);border-radius:10px;
+    padding:11px 14px;margin-top:14px;display:flex;gap:8px}
+  .note b{color:var(--amber-d)}
+
+  .ref{background:transparent;border:1px dashed var(--line)}
+  .ref h2{color:var(--ink);font-size:16px;font-weight:700;margin-bottom:14px}
+  .ref table{width:100%;border-collapse:collapse;font-size:13px}
+  .ref td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .ref tr:last-child td{border-bottom:none}
+  .ref td.fml{font-family:var(--mono);font-size:12px;color:var(--txt)}
+  .ref td.src{color:var(--muted);white-space:nowrap;font-size:12px}
+  .disc{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7}
+  .disc strong{color:var(--txt)}
+  .foot{text-align:center;font-size:11.5px;color:var(--faint);margin-top:26px}
+  .credit{font-family:var(--mono);font-size:12.5px;color:var(--teal-d);font-weight:600;letter-spacing:1px;margin-top:6px}
+
+  @media (max-width:520px){
+    header h1{font-size:21px} .ibox input{font-size:19px} .rcard .val{font-size:26px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>HbA1c<span class="sep">⇄</span>血糖 変換計算機</h1>
+    <p>値を入れると、複数の推定式の結果が同時に並びます</p>
+    <span class="chip">教育・目安用 ／ 診断・治療判断は HbA1c 実測で</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- SECTION 1 : HbA1c -> mean glucose -->
+  <section>
+    <div class="shead"><span class="snum">01</span><h2>HbA1c → 平均血糖</h2></div>
+    <p class="sdesc">HbA1c を入れると、対応する平均血糖(estimated Average Glucose)を推定します。</p>
+    <div class="inrow">
+      <div class="field">
+        <label for="a1c1">HbA1c</label>
+        <div class="ibox"><input id="a1c1" type="number" inputmode="decimal" step="0.1" min="3" max="20" placeholder="7.0" oninput="calc1()"><span class="unit">%</span></div>
+      </div>
+    </div>
+    <div class="results">
+      <div class="rcard on-teal">
+        <span class="tag t-teal">estimated Average Glucose ・ A1c-Derived Average Glucose(Nathan 2008)</span>
+        <div class="val"><span id="r1eag">—</span><span class="u">mg/dL</span></div>
+        <div class="sub" id="r1eagmm"></div>
+        <div class="fx">estimated Average Glucose = 28.7 × HbA1c − 46.7</div>
+      </div>
+      <div class="rcard on-amber">
+        <span class="tag t-amber">Glucose Management Indicator 逆算(Bergenstal 2018)</span>
+        <div class="val"><span id="r1gmi">—</span><span class="u">mg/dL</span></div>
+        <div class="sub" id="r1gmimm"></div>
+        <div class="fx">平均血糖 = (Glucose Management Indicator − 3.31) / 0.02392</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 : mean glucose -> HbA1c -->
+  <section>
+    <div class="shead"><span class="snum">02</span><h2>平均血糖 → HbA1c</h2></div>
+    <p class="sdesc">平均血糖(Continuous Glucose Monitoring や 7検の平均など)から HbA1c を推定します。</p>
+    <div class="inrow">
+      <div class="field">
+        <label for="mg2">平均血糖</label>
+        <div class="ibox"><input id="mg2" type="number" inputmode="decimal" step="1" min="40" max="500" placeholder="154" oninput="calc2()"><span class="unit">mg/dL</span></div>
+      </div>
+    </div>
+    <div class="results">
+      <div class="rcard on-teal">
+        <span class="tag t-teal">A1c-Derived Average Glucose / estimated Average Glucose(Nathan 2008)</span>
+        <div class="val"><span id="r2adag">—</span><span class="u">%</span></div>
+        <div class="sub" id="r2adagif"></div>
+        <div class="fx">HbA1c = (平均血糖 + 46.7) / 28.7</div>
+      </div>
+      <div class="rcard on-amber">
+        <span class="tag t-amber">Glucose Management Indicator(Bergenstal 2018)</span>
+        <div class="val"><span id="r2gmi">—</span><span class="u">%</span></div>
+        <div class="sub" id="r2gmiif"></div>
+        <div class="fx">Glucose Management Indicator = 3.31 + 0.02392 × 平均血糖</div>
+      </div>
+    </div>
+    <div class="note"><span>ℹ️</span><span id="r2diff">2つの式は平均血糖 ≒154(HbA1c 7%)付近で一致し、そこから外れるほど差が開きます。</span></div>
+  </section>
+
+  <!-- SECTION 3 : timed Self-Monitoring of Blood Glucose -> HbA1c (Fan 2018) -->
+  <section>
+    <div class="shead"><span class="snum">03</span><h2>食前・食後 Self-Monitoring of Blood Glucose → HbA1c</h2></div>
+    <p class="sdesc">4検・7検の食前(Pre)/食後(Post)平均から HbA1c を推定します(Fan 2018)。片方だけでも計算します。</p>
+    <div class="inrow">
+      <div class="field">
+        <label for="pre3">食前 (Pre) 平均</label>
+        <div class="ibox"><input id="pre3" type="number" inputmode="decimal" step="1" min="40" max="500" placeholder="130" oninput="calc3()"><span class="unit">mg/dL</span></div>
+      </div>
+      <div class="field">
+        <label for="post3">食後 (Post) 平均</label>
+        <div class="ibox"><input id="post3" type="number" inputmode="decimal" step="1" min="40" max="500" placeholder="180" oninput="calc3()"><span class="unit">mg/dL</span></div>
+      </div>
+    </div>
+    <div class="results">
+      <div class="rcard on-slate">
+        <span class="tag t-slate">食前 + 食後 ・ R²=0.741</span>
+        <div class="val"><span id="r3both">—</span><span class="u">%</span></div>
+        <div class="sub">最も高精度(両方入力時)</div>
+        <div class="fx">2.488 + 0.018×Pre + 0.012×Post</div>
+      </div>
+      <div class="rcard on-slate">
+        <span class="tag t-slate">食前のみ ・ R²=0.695</span>
+        <div class="val"><span id="r3pre">—</span><span class="u">%</span></div>
+        <div class="sub">4検(食前系)向き</div>
+        <div class="fx">2.887 + 0.029×Pre</div>
+      </div>
+      <div class="rcard on-slate">
+        <span class="tag t-slate">食後のみ ・ R²=0.657</span>
+        <div class="val"><span id="r3post">—</span><span class="u">%</span></div>
+        <div class="sub">食後値のみのとき</div>
+        <div class="fx">2.815 + 0.025×Post</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFERENCE -->
+  <section class="ref">
+    <h2>使用している式と出典</h2>
+    <table>
+      <tr><td class="fml">estimated Average Glucose = 28.7 × HbA1c − 46.7</td><td class="src">Nathan DM, et al. Diabetes Care 2008(A1c-Derived Average Glucose)</td></tr>
+      <tr><td class="fml">HbA1c = (平均血糖 + 46.7) / 28.7</td><td class="src">同上(estimated Average Glucose 式の変形)</td></tr>
+      <tr><td class="fml">Glucose Management Indicator (%) = 3.31 + 0.02392 × 平均血糖</td><td class="src">Bergenstal RM, et al. Diabetes Care 2018</td></tr>
+      <tr><td class="fml">HbA1c = 2.488 + 0.018×Pre + 0.012×Post</td><td class="src">Fan WQ, et al. Diabetes Res Clin Pract 2018</td></tr>
+      <tr><td class="fml">HbA1c = 2.887 + 0.029×Pre</td><td class="src">同上(食前のみ)</td></tr>
+      <tr><td class="fml">HbA1c = 2.815 + 0.025×Post</td><td class="src">同上(食後のみ)</td></tr>
+      <tr><td class="fml">International Federation of Clinical Chemistry (mmol/mol) = (National Glycohemoglobin Standardization Program 値% − 2.15) × 10.929</td><td class="src">National Glycohemoglobin Standardization Program ⇄ International Federation of Clinical Chemistry 換算</td></tr>
+      <tr><td class="fml">mmol/L = mg/dL ÷ 18</td><td class="src">血糖 単位換算</td></tr>
+    </table>
+    <p class="disc"><strong>注意:</strong> これらはあくまで平均血糖と HbA1c の統計的な関係に基づく<strong>推定値</strong>です。</p>
+  </section>
+
+  <p class="foot">HbA1c は National Glycohemoglobin Standardization Program 値(%)、血糖は mg/dL を基準に計算しています。</p>
+  <p class="foot credit">Created by Hanioka</p>
+</div>
+
+<script>
+  const R = (id,v)=>document.getElementById(id).textContent = v;
+  const num = id => { const v = parseFloat(document.getElementById(id).value); return isFinite(v)?v:null; };
+  const mm = mg => (mg/18).toFixed(1);          // mg/dL -> mmol/L
+  const ifcc = a1c => Math.round((a1c-2.15)*10.929); // National Glycohemoglobin Standardization Program % -> International Federation of Clinical Chemistry mmol/mol
+
+  function calc1(){
+    const a = num('a1c1');
+    if(a===null){ R('r1eag','—'); R('r1gmi','—'); R('r1eagmm',''); R('r1gmimm',''); return; }
+    const eag = 28.7*a - 46.7;
+    const gmi = (a - 3.31)/0.02392;
+    R('r1eag', Math.round(eag));
+    R('r1gmi', Math.round(gmi));
+    R('r1eagmm', '≒ '+mm(eag)+' mmol/L');
+    R('r1gmimm', '≒ '+mm(gmi)+' mmol/L');
+  }
+
+  function calc2(){
+    const mg = num('mg2');
+    if(mg===null){ R('r2adag','—'); R('r2gmi','—'); R('r2adagif',''); R('r2gmiif','');
+      document.getElementById('r2diff').textContent='2つの式は平均血糖 ≒154(HbA1c 7%)付近で一致し、そこから外れるほど差が開きます。'; return; }
+    const adag = (mg+46.7)/28.7;
+    const gmi = 3.31 + 0.02392*mg;
+    R('r2adag', adag.toFixed(1));
+    R('r2gmi', gmi.toFixed(1));
+    R('r2adagif', 'International Federation of Clinical Chemistry ≒ '+ifcc(adag)+' mmol/mol');
+    R('r2gmiif', 'International Federation of Clinical Chemistry ≒ '+ifcc(gmi)+' mmol/mol');
+    const d = Math.abs(adag-gmi);
+    const el = document.getElementById('r2diff');
+    if(d < 0.05){ el.textContent = 'この平均血糖では2式がほぼ一致します(差 '+d.toFixed(2)+'%)。HbA1c 7% 付近が一致点です。'; }
+    else{ const hi = adag>gmi?'A1c-Derived Average Glucose':'Glucose Management Indicator'; el.textContent = '2式の差は '+d.toFixed(1)+'%('+hi+' が高め)。高血糖域ほど Glucose Management Indicator が低めに出ます。'; }
+  }
+
+  function calc3(){
+    const pre = num('pre3'), post = num('post3');
+    R('r3both', (pre!==null && post!==null) ? (2.488+0.018*pre+0.012*post).toFixed(1) : '—');
+    R('r3pre',  (pre!==null)  ? (2.887+0.029*pre).toFixed(1)  : '—');
+    R('r3post', (post!==null) ? (2.815+0.025*post).toFixed(1) : '—');
+  }
+</script>
+</body>
+</html>
